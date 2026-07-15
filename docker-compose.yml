@@ -1,0 +1,62 @@
+version: "3.9"
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: sage
+    networks:
+      - sage_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - sage_net
+
+  backend:
+    # Changed: Pointing to GHCR registry path
+    image: ghcr.io/ckruegs/sage-backend:latest
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - redis
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: sage
+      MONGODB_COLLECTION: certificates
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ""
+      JWT_SECRET: ${JWT_SECRET:-changeme-please-set-a-real-secret}
+      JWT_EXPIRATION_HOURS: 24
+      GRPC_PORT: 50051
+      RESTAPI_PORT: 8080
+      ENVIRONMENT: production
+    networks:
+      - sage_net
+
+  frontend:
+    # Changed: Pointing to GHCR registry path
+    image: ghcr.io/ckruegs/sage-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - sage_net
+
+volumes:
+  mongo_data:
+  redis_data:
+
+networks:
+  sage_net:
+    driver: bridge

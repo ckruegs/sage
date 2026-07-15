@@ -1,0 +1,56 @@
+// Package proto defines the gRPC service and message types for the Sage
+// TLS certificate scanner. The generated Go code lives alongside this file
+// in the proto/ directory.
+//
+// To regenerate the Go bindings after modifying this file:
+//
+//	protoc --go_out=. --go-grpc_out=. proto/certificate.proto
+syntax = "proto3";
+
+package proto;
+
+option go_package = "sage/proto";
+
+// Certificate represents a parsed TLS/SSL certificate.
+message Certificate {
+  string subject             = 1;
+  string issuer              = 2;
+  int64  not_before          = 3;
+  int64  not_after           = 4;
+  string serial_number       = 5;
+  repeated string subject_alt_names = 6;
+  bool   is_expired          = 7;
+  int32  days_until_expiry   = 8;
+  string signature_algorithm = 9;
+}
+
+// ScanRequest is the input for a single-host scan.
+message ScanRequest {
+  string host = 1;
+  int32  port = 2;
+}
+
+// ScanResponse is returned after scanning a single host.
+message ScanResponse {
+  string host                         = 1;
+  repeated Certificate certificates   = 2;
+  bool   success                      = 3;
+  string error                        = 4;
+}
+
+// ScanRangeRequest triggers a background subnet/wildcard scan.
+message ScanRangeRequest {
+  string subnet = 1;
+}
+
+// ScanRangeResponse confirms the range scan was started.
+message ScanRangeResponse {
+  int32  total_hosts = 1;
+  string message     = 2;
+}
+
+// CertificateScanner is the gRPC service definition.
+service CertificateScanner {
+  rpc ScanHost  (ScanRequest)      returns (ScanResponse);
+  rpc ScanRange (ScanRangeRequest) returns (ScanRangeResponse);
+}
